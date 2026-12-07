@@ -16,7 +16,7 @@ public sealed class TrieTreeWordFilter : IMaskWordFilter
         {
             if (!string.IsNullOrWhiteSpace(word))
             {
-                AddWord(word.ToLowerInvariant());
+                AddWord(word);
             }
         }
     }
@@ -26,7 +26,7 @@ public sealed class TrieTreeWordFilter : IMaskWordFilter
         if (string.IsNullOrEmpty(word)) return;
 
         var current = _root;
-        foreach (var ch in word)
+        foreach (var ch in word.ToLowerInvariant())
         {
             if (!current.TryGetChild(ch, out var node))
             {
@@ -51,7 +51,7 @@ public sealed class TrieTreeWordFilter : IMaskWordFilter
 
             while (j < contentSpan.Length)
             {
-                var ch = char.ToLowerInvariant(contentSpan[j]);
+                var ch = GetLowerInvariantChar(contentSpan, j);
                 if (current.TryGetChild(ch, out var node))
                 {
                     current = node!;
@@ -97,7 +97,7 @@ public sealed class TrieTreeWordFilter : IMaskWordFilter
 
                 while (j < result.Length)
                 {
-                    var ch = char.ToLowerInvariant(result[j]);
+                    var ch = GetLowerInvariantChar(contentSpan, j);
                     if (current.TryGetChild(ch, out var node))
                     {
                         current = node!;
@@ -129,5 +129,27 @@ public sealed class TrieTreeWordFilter : IMaskWordFilter
                 ArrayPool<char>.Shared.Return(rentedArray);
             }
         }
+    }
+
+    private static char GetLowerInvariantChar(ReadOnlySpan<char> content, int index)
+    {
+        var ch = content[index];
+        return char.IsSurrogate(ch)
+            ? LowerSurrogate(content, index, ch)
+            : char.ToLowerInvariant(ch);
+    }
+
+    private static char LowerSurrogate(ReadOnlySpan<char> content, int index, char ch)
+    {
+        var pairStart = char.IsHighSurrogate(ch) ? index : index - 1;
+        if (pairStart < 0 || pairStart + 1 >= content.Length ||
+            !char.IsSurrogatePair(content[pairStart], content[pairStart + 1]))
+        {
+            return ch;
+        }
+
+        Span<char> lowercasePair = stackalloc char[2];
+        content.Slice(pairStart, 2).ToLowerInvariant(lowercasePair);
+        return lowercasePair[index - pairStart];
     }
 }

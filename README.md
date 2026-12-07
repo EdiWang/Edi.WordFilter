@@ -15,20 +15,23 @@ dotnet add package Edi.WordFilter
 
 ## Usage
 
-Prepare a text file with banned words, for example splitted by `|`. Like this:
+Create `BannedWords.txt` in the application's working directory with the banned words on the first line, separated by `|`.
 
 ```
 fuck|shit|ass
 ```
 
-Use it like this
+Load the file with `FileSystemWordSource` and pass it to the filter.
 
-```
-var wordFilterDataFilePath = $"{AppDomain.CurrentDomain.GetData(Constants.DataDirectory)}\\BannedWords.txt";
-var filter = new TrieTreeWordFilter(wordFilterDataFilePath);
+```csharp
+using System;
+using Edi.WordFilter;
+
+var source = new FileSystemWordSource("BannedWords.txt");
+var filter = new TrieTreeWordFilter(source);
 
 var output = filter.FilterContent("Go fuck yourself and eat some shit!");
-// output: Go **** yourself and eat some ****!
+Console.WriteLine(output); // Go **** yourself and eat some ****!
 ```
 
 ### Design Details

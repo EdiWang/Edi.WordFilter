@@ -12,8 +12,7 @@ public class FileSystemWordSource(string dataFilePath, char splitChar = '|') : I
     public string[] GetWordsArray()
     {
         var fileContent = GetBanWordFromDataFile();
-        var words = fileContent.Split(SplitChar);
-        return words;
+        return fileContent?.Split(SplitChar) ?? [];
     }
 
     private string GetBanWordFromDataFile()

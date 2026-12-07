@@ -71,6 +71,23 @@ public class TrieTreeWordFilterTests
     }
 
     [Fact]
+    public void Constructor_EmptyWordFile_CreatesEmptyFilter()
+    {
+        var path = Path.GetTempFileName();
+        try
+        {
+            var filter = new TrieTreeWordFilter(new FileSystemWordSource(path));
+
+            Assert.False(filter.ContainsAnyWord("Any text here"));
+            Assert.Equal("Any text here", filter.FilterContent("Any text here"));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void Constructor_SingleWord_CreatesValidFilter()
     {
         MaskWordFilter = new TrieTreeWordFilter(new StringWordSource("bad"));
@@ -123,6 +140,18 @@ public class TrieTreeWordFilterTests
 
         Assert.True(filter.ContainsAnyWord("This is a test"));
         Assert.Equal("This is a ****", filter.FilterContent("This is a test"));
+    }
+
+    [Fact]
+    public void AddWord_UppercaseWord_MatchesAllCases()
+    {
+        var filter = new TrieTreeWordFilter(new StringWordSource(""));
+        filter.AddWord("BAD");
+
+        Assert.True(filter.ContainsAnyWord("bad"));
+        Assert.True(filter.ContainsAnyWord("BAD"));
+        Assert.True(filter.ContainsAnyWord("BaD"));
+        Assert.Equal("*** *** ***", filter.FilterContent("bad BAD BaD"));
     }
 
     [Fact]
@@ -283,6 +312,25 @@ public class TrieTreeWordFilterTests
         MaskWordFilter = new TrieTreeWordFilter(new StringWordSource("bad"));
 
         Assert.Equal("*** *** ***", MaskWordFilter.FilterContent("BAD Bad bAd"));
+    }
+
+    [Fact]
+    public void SupplementaryLetters_MatchIgnoringCase()
+    {
+        var filter = new TrieTreeWordFilter(new StringWordSource("\U00010400|\U00010428x"));
+
+        Assert.True(filter.ContainsAnyWord("\U00010400"));
+        Assert.True(filter.ContainsAnyWord("\U00010428"));
+        Assert.Equal("\U0001F600*** ***", filter.FilterContent("\U0001F600\U00010400X \U00010428x"));
+    }
+
+    [Fact]
+    public void FilterContent_UnpairedSurrogates_PreservesUnmatchedCharacters()
+    {
+        var filter = new TrieTreeWordFilter(new StringWordSource("bad"));
+
+        Assert.True(filter.ContainsAnyWord("\uDC00 BAD \uD800"));
+        Assert.Equal("\uDC00 *** \uD800", filter.FilterContent("\uDC00 BAD \uD800"));
     }
 
     [Fact]
